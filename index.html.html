@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>حاسبة الخشب</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="صفحة عربية لورش النجارة: مخزن للخشب بأنواعه ومقاساته (النوع، المقاس، السمك، السعر، الكمية) والإكسسوارات، وحاسبة تحسب عدد الألواح من كل نوع خشب والإكسسوارات والتكلفة لأي طلب، وترسم توزيع القطع على الألواح. يمكن وصف المنتج بكلمات (دولاب، مطبخ...) ليتحول إلى قائمة قطع، أو رفع صورة رسمة بالقلم عليها مقاسات لتُقرأ تلقائيًا. تشبه برامج تقطيع الألواح وحساب الأخشاب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+/* Layout: one-column workshop tool; tabs on top, calculator first; result opens with the totals, then one card per wood type with its cutting diagrams. */
+:root{
+  --bg:#F4EFE8; --surface:#FFFDFA; --ink:#2A1E14; --muted:#6B5A4A; --line:#DDD2C3;
+  --accent:#7A4A22; --accent-ink:#FFFFFF; --warn:#B3261E; --board:#C9A06A; --field:#FFFFFF;
+  --soft:#EAE1D5;
+  --font:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1A140F; --surface:#241C15; --ink:#F1E8DC; --muted:#B3A290; --line:#3B2F24;
+    --accent:#D9A25F; --accent-ink:#1F1409; --warn:#FF8A80; --board:#7A5A38; --field:#1E1711; --soft:#2F251B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1A140F; --surface:#241C15; --ink:#F1E8DC; --muted:#B3A290; --line:#3B2F24;
+  --accent:#D9A25F; --accent-ink:#1F1409; --warn:#FF8A80; --board:#7A5A38; --field:#1E1711; --soft:#2F251B;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6}
+.wrap{max-width:880px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:30px;line-height:1.2;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:19px;margin:0 0 12px;font-weight:800}
+.sub{margin:4px 0 0;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin:18px 0 16px;padding:4px;background:var(--soft);border-radius:12px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);font-weight:600;min-width:0}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.check{flex-direction:row;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-weight:600}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0;font-weight:400}
+button.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.btn.alt{background:transparent;color:var(--accent)}
+button.btn.big{width:100%;min-height:54px;font-size:18px}
+button.btn:disabled{opacity:.5;cursor:default}
+button.ghost{font:inherit;min-height:44px;min-width:44px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+button.ghost.danger{color:var(--warn)}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row .t{min-width:0;flex:1 1 180px}
+.row .t b{display:block;overflow-wrap:anywhere}
+.row .t span{color:var(--muted);font-size:14px}
+.row .acts{display:flex;gap:6px;flex-shrink:0}
+.row select{width:auto;max-width:100%;min-width:150px;flex:0 1 220px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.stat{padding:12px;border-radius:12px;background:var(--soft)}
+.stat small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.stat strong{font-size:24px;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat.main{background:var(--accent);color:var(--accent-ink)}
+.stat.main small{color:inherit;opacity:.85}
+.stat.main strong{font-size:36px}
+.warn{color:var(--warn);font-weight:700}
+.note{padding:10px 12px;border-radius:10px;background:var(--soft);margin:8px 0;white-space:pre-line}
+.boards{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.boards figure{margin:0}
+.boards figcaption{font-size:14px;color:var(--muted);margin-bottom:4px;font-weight:600}
+svg.board{display:block;width:100%;height:auto;border-radius:6px}
+.thumb{max-width:160px;max-height:120px;border-radius:8px;border:1px solid var(--line);margin-top:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);z-index:20}
+.sep{height:1px;background:var(--line);margin:14px 0}
+textarea{min-height:110px;resize:vertical;line-height:1.6}
+.tabs button{font-size:14px;padding:0 4px}
+.pimg{display:block;max-width:100%;max-height:380px;margin:10px auto 0;border-radius:10px;border:1px solid var(--line);background:#fff;object-fit:contain}
+.chip{display:inline-block;padding:2px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--soft)}
+.chip.done{background:var(--accent);color:var(--accent-ink)}
+.chip.off{color:var(--warn)}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <h1>حاسبة الخشب</h1>
+    <p class="sub">أدخل المقاسات، فتعرف عدد الألواح من كل نوع خشب، والإكسسوارات، والتكلفة، وكيف تُقطع القطع من كل لوح.</p>
+  <p class="hint" id="storeState" role="status"></p>
+  <details class="block" id="keyBox" hidden style="margin-top:10px">
+    <summary><b>تشغيل وصف الصور والذكاء الاصطناعي (مفتاح Anthropic)</b></summary>
+    <p class="hint">لتشغيل وصف الصورة وقراءة الرسمة خارج Claude ضع مفتاح API الخاص بك. يُحفظ المفتاح على هذا المتصفح فقط ويُرسل إلى Anthropic وحدها. لا تضعه على جهاز مشترك.</p>
+    <div class="grid2">
+      <div class="field"><label for="apiKey">المفتاح</label><input id="apiKey" type="password" autocomplete="off" dir="ltr" placeholder="sk-ant-..."></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="saveKey" type="button">حفظ المفتاح وتشغيل الميزة</button><button class="ghost" id="delKey" type="button">حذف المفتاح</button></div>
+    <p class="hint" id="keyState" role="status"></p>
+  </details>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="أقسام الصفحة">
+    <button role="tab" id="t-calc" data-tab="calc" aria-selected="true">الحساب</button>
+    <button role="tab" id="t-orders" data-tab="orders" aria-selected="false">أوامر التنفيذ</button>
+    <button role="tab" id="t-woods" data-tab="woods" aria-selected="false">مخزن الخشب</button>
+    <button role="tab" id="t-accs" data-tab="accs" aria-selected="false">الإكسسوارات</button>
+  </nav>
+
+  <!-- ===================== الحساب ===================== -->
+  <section id="tab-calc">
+    <div class="block">
+      <h2>الخشب الأساسي</h2>
+      <div class="grid">
+        <label class="full">اسم المنتج أو العميل (يظهر في أمر التنفيذ)
+          <input id="jobName" placeholder="دولاب غرفة نوم - أحمد">
+        </label>
+        <label class="full">النوع الذي تُقطع منه القطع ما لم تحدد غيره
+          <select id="woodSel"></select>
+        </label>
+        <label>سُمك المنشار (سم)
+          <input id="kerf" inputmode="decimal" value="0.3">
+        </label>
+        <label class="check full"><input type="checkbox" id="rot"> السماح بتدوير القطع (أوفر، لكن يغيّر اتجاه العرق)</label>
+      </div>
+      <p class="hint">لكل قطعة تقدر تختار نوع خشب مختلفًا (مثل ظهر رفيع أو أبواب من نوع آخر)، وتُحسب ألواح كل نوع على حدة. سُمك المنشار هو الفاقد من كل قطعة، و0.3 سم تناسب أغلب الماكينات.</p>
+    </div>
+
+    <div class="block" id="descBlock">
+      <h2>وصف المنتج</h2>
+      <p class="hint" style="margin:0 0 10px">اكتب المنتج بالأبعاد الكلية (مثال: دولاب ارتفاع 260 وعرض 300 وعمق 60، 4 أبواب، 5 رفوف)، فيتحول إلى قائمة قطع وإكسسوارات من أنواع الخشب الموجودة في مخزنك.</p>
+      <label>الوصف
+        <textarea id="desc" placeholder="دولاب ارتفاع 260 وعرض 300 وعمق 60، 4 أبواب، 5 رفوف، درجين">دولاب ملابس ارتفاع 260 وعرض 300 وعمق 60، مقسم 3 أقسام متساوية بجوانب فاصلة، كل قسم فيه 4 رفوف وعمود تعليق، 3 أبواب</textarea>
+      </label>
+      <div style="margin-top:10px"><button class="btn alt" id="readDesc" type="button">حوّل الوصف إلى قطع</button></div>
+      <div id="descStatus" class="note" role="status" hidden></div>
+    </div>
+
+    <div class="block" id="imgBlock">
+      <h2>صورة المنتج كامل</h2>
+      <p class="hint" style="margin:0 0 10px">ارفع صورة المنتج أو رسمته، أو اطلب رسمًا تخطيطيًا للشكل العام من الوصف. تظهر الصورة أعلى النتيجة.</p>
+      <div class="grid">
+        <label class="full">رفع صورة
+          <input id="imgFile" type="file" accept="image/*">
+        </label>
+        <button class="btn alt" id="drawProd" type="button" hidden>ارسم المنتج من الوصف</button>
+        <button class="ghost" id="clearImg" type="button" hidden>إزالة الصورة</button>
+      </div>
+      <img id="prodImg" class="pimg" alt="صورة المنتج" hidden>
+      <div id="imgStatus" class="note" role="status" hidden></div>
+    </div>
+
+    <div class="block">
+      <h2>القطع المطلوبة</h2>
+      <div class="grid">
+        <label class="full">اسم القطعة
+          <input id="pName" placeholder="جانب، رف، باب، ظهر...">
+        </label>
+        <label>الطول (سم)<input id="pL" inputmode="decimal"></label>
+        <label>العرض (سم)<input id="pW" inputmode="decimal"></label>
+        <label>العدد<input id="pQ" inputmode="numeric" value="1"></label>
+        <label class="full">نوع الخشب لهذه القطعة
+          <select id="pWood"></select>
+        </label>
+        <button class="btn" id="addPiece" type="button">إضافة قطعة</button>
+      </div>
+      <div id="pieces" class="list"></div>
+    </div>
+
+    <div class="block">
+      <h2>الإكسسوارات</h2>
+      <div class="grid">
+        <label class="full">الإكسسوار (من المخزن)
+          <select id="accSel"></select>
+        </label>
+        <label>العدد<input id="aQ" inputmode="numeric" value="1"></label>
+        <button class="btn" id="addAcc" type="button">إضافة إكسسوار</button>
+      </div>
+      <div id="lines" class="list"></div>
+    </div>
+
+    <div class="block" id="sketchBlock" hidden>
+      <h2>قراءة رسمة بالقلم</h2>
+      <p class="hint" style="margin:0 0 10px">صوّر الرسمة (فيها المقاسات والشكل) وارفعها. تُملأ القطع والإكسسوارات تلقائيًا، وتراجعها قبل الحساب.</p>
+      <div class="grid">
+        <label class="full">صورة الرسمة
+          <input id="sketchFile" type="file" accept="image/*">
+        </label>
+        <button class="btn alt" id="readSketch" type="button">اقرأ الرسمة</button>
+      </div>
+      <img id="thumb" class="thumb" alt="الرسمة المرفوعة" hidden>
+      <div id="sketchStatus" class="note" role="status" hidden></div>
+    </div>
+
+    <button class="btn big" id="calc" type="button">احسب</button>
+    <div id="result"></div>
+  </section>
+
+  <!-- ===================== أوامر التنفيذ ===================== -->
+  <section id="tab-orders" hidden>
+    <div class="block">
+      <h2>أوامر التنفيذ</h2>
+      <p class="hint" style="margin:0">كل أمر يخصم الخشب والإكسسوارات من المخزن عند بدء التنفيذ. تقدر تلغيه فتعود الخامات للمخزن.</p>
+    </div>
+    <div id="orderList" class="list" style="margin-top:0"></div>
+  </section>
+
+  <!-- ===================== مخزن الخشب ===================== -->
+  <section id="tab-woods" hidden>
+    <div class="block">
+      <h2 id="woodFormTitle">إضافة خشب</h2>
+      <input type="hidden" id="wId">
+      <div class="grid">
+        <label class="full">النوع<input id="wName" placeholder="MDF، زان، أبلكاش..."></label>
+        <label>طول اللوح (سم)<input id="wL" inputmode="decimal" value="244"></label>
+        <label>عرض اللوح (سم)<input id="wW" inputmode="decimal" value="122"></label>
+        <label>السمك (مم)<input id="wT" inputmode="decimal" value="18"></label>
+        <label>سعر اللوح (ج.م)<input id="wP" inputmode="decimal"></label>
+        <label>الكمية (ألواح)<input id="wQ" inputmode="numeric" value="0"></label>
+        <button class="btn" id="saveWood" type="button">حفظ</button>
+        <button class="ghost" id="cancelWood" type="button" hidden>إلغاء التعديل</button>
+      </div>
+      <p class="hint">كل نوع أو سمك يُضاف كسطر مستقل (مثل MDF 18 مم وMDF 6 مم)، ليُحسب كل منهما بسعره وكميته.</p>
+    </div>
+    <div id="woodList" class="list"></div>
+  </section>
+
+  <!-- ===================== الإكسسوارات ===================== -->
+  <section id="tab-accs" hidden>
+    <div class="block">
+      <h2 id="accFormTitle">إضافة إكسسوار</h2>
+      <input type="hidden" id="aId">
+      <div class="grid">
+        <label class="full">الاسم<input id="aName" placeholder="مفصلة، مقبض، مسمار، سلايد..."></label>
+        <label>سعر الوحدة (ج.م)<input id="aP" inputmode="decimal"></label>
+        <label>الكمية<input id="aStock" inputmode="numeric" value="0"></label>
+        <button class="btn" id="saveAcc" type="button">حفظ</button>
+        <button class="ghost" id="cancelAcc" type="button" hidden>إلغاء التعديل</button>
+      </div>
+    </div>
+    <div id="accList" class="list"></div>
+  </section>
+
+  <div id="toast" role="status" hidden></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toNum(s){const ar='٠١٢٣٤٥٦٧٨٩';let t=String(s==null?'':s).trim().replace(/,|٫/g,'.');for(let i=0;i<10;i++)t=t.split(ar[i]).join(String(i));const n=parseFloat(t);return isFinite(n)?n:0}
+const fmt=v=>String(+(+v).toFixed(2));
+const money=v=>(+v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+window.addEventListener('error',e=>toast('حدث خطأ: '+(e.message||e),15000));
+window.addEventListener('unhandledrejection',e=>toast('حدث خطأ: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason),15000));
+
+/* ---------------- الحالة والحفظ ----------------
+   المخزن يُحفظ في قاعدة بيانات الصفحة، ونسخة احتياطية في المتصفح.
+   نأخذ دائمًا الأحدث (بحسب وقت الحفظ) حتى لا تعود قيمة قديمة فوق ما كتبته. */
+const state={woods:[],accs:[],orders:[],updated:0};
+const ui={pieces:[],lines:[],result:null,img:''};
+const storage={cloud:false,local:null};
+function setStoreState(){
+  const el=$('#storeState');if(!el)return;
+  el.textContent=storage.cloud?'الحفظ: سحابي مع نسخة على هذا المتصفح':(storage.local===false?'تنبيه: الحفظ غير متاح هنا، وستضيع البيانات عند إغلاق الصفحة':'الحفظ: على هذا المتصفح فقط');
+  el.className=(storage.cloud||storage.local!==false)?'hint':'hint warn';
+}
+let ref=null,sample=null,toastTimer=null;
+
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},ms||3500)}
+function persistLocal(){try{localStorage.setItem('woodcalc',JSON.stringify({woods:state.woods,accs:state.accs,orders:state.orders,updated:state.updated}));storage.local=true}catch(e){storage.local=false}setStoreState()}
+function readLocal(){try{return JSON.parse(localStorage.getItem('woodcalc')||'null')}catch(e){return null}}
+function pushRemote(){
+  if(!ref)return;
+  try{
+    const p=ref.set({woods:state.woods,accs:state.accs,orders:state.orders,updated:state.updated});
+    if(p&&p.catch)p.catch(e=>{storage.cloud=false;setStoreState();toast('تعذّر الحفظ السحابي ('+((e&&(e.code||e.message))||'')+')، والنسخة محفوظة على هذا المتصفح',9000)});
+  }catch(e){storage.cloud=false;setStoreState();toast('تعذّر الحفظ السحابي: '+((e&&(e.code||e.message))||''),9000)}
+}
+function save(){
+  state.updated=Date.now();
+  refreshAll();persistLocal();pushRemote();
+}
+function applyData(d){
+  if(!d)return false;
+  const u=+d.updated||0;
+  if(u<state.updated)return false;
+  const cp=a=>{try{return Array.isArray(a)?JSON.parse(JSON.stringify(a)):[]}catch(e){return[]}};
+  state.woods=cp(d.woods);
+  state.accs=cp(d.accs);
+  state.orders=cp(d.orders);
+  state.updated=u;
+  return true;
+}
+async function initStore(){
+  applyData(readLocal());refreshAll();
+  let db=null;
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  if(!db){setStoreState();return}
+  ref=db.doc('store/main');
+  ref.onSnapshot(s=>{storage.cloud=true;setStoreState();
+    if(s.exists){
+      const d=s.data();
+      if(applyData(d))persistLocal();
+      else if((+d.updated||0)<state.updated)pushRemote();
+    }else if(state.woods.length||state.accs.length){pushRemote()}
+    refreshAll();
+  },e=>{ref=null;storage.cloud=false;setStoreState();toast('تعذّر الاتصال بالمخزن السحابي ('+((e&&(e.code||e.message))||'')+')، سيُحفظ على هذا المتصفح فقط',9000)});
+}
+let canImg=false,descSeq=0;
+function getKey(){try{return localStorage.getItem('woodcalc_key')||''}catch(e){return''}}
+function fileToB64(f){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.85).split(',')[1]);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(u);rej({code:'image_rejected'})};
+    im.src=u;
+  });
+}
+function makeShim(key){
+  const call=async(prompt,opts)=>{
+    const content=[];
+    for(const f of ((opts&&opts.images)||[]))content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await fileToB64(f)}});
+    content.push({type:'text',text:prompt});
+    let r;
+    try{
+      r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content}]})});
+    }catch(e){throw{code:'network'}}
+    if(!r.ok)throw{code:r.status===401||r.status===403?'bad_key':r.status===429?'rate_limited':r.status===400?'image_rejected':'http_'+r.status};
+    const j=await r.json();
+    return{text:(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')};
+  };
+  call.json=async(prompt,opts)=>{
+    const {text}=await call(prompt,opts);
+    const a=text.indexOf('{'),b=text.lastIndexOf('}');
+    try{return JSON.parse(text.slice(a,b+1))}catch(e){throw{code:'invalid_json'}}
+  };
+  call.limits=async()=>({images:{}});
+  return call;
+}
+function setKeyState(m){const e=$('#keyState');if(e)e.textContent=m||''}
+function enableKeyMode(){
+  $('#keyBox').hidden=false;
+  const k=getKey();
+  if(k){
+    sample=makeShim(k);canImg=true;
+    $('#descBlock').hidden=false;$('#drawProd').hidden=false;$('#sketchBlock').hidden=false;
+    setKeyState('الذكاء الاصطناعي يعمل بمفتاحك.');
+  }else{sample=null;canImg=false;$('#keyBox').open=true;setKeyState('لم يُضف مفتاح بعد.')}
+}
+$('#saveKey').addEventListener('click',()=>{
+  const k=$('#apiKey').value.trim();
+  if(!k)return toast('الصق المفتاح أولًا');
+  try{localStorage.setItem('woodcalc_key',k)}catch(e){return toast('تعذّر حفظ المفتاح على هذا المتصفح')}
+  $('#apiKey').value='';enableKeyMode();toast('تم حفظ المفتاح');
+});
+$('#delKey').addEventListener('click',()=>{try{localStorage.removeItem('woodcalc_key')}catch(e){}enableKeyMode();toast('تم حذف المفتاح')});
+async function initSample(){
+  let s=null;
+  try{s=await window.claude.use('sample')}catch(e){s=null}
+  if(!s){enableKeyMode();return}
+  try{
+    const caps=await s.limits().catch(()=>null);
+    sample=s;canImg=!!(caps&&caps.images);$('#drawProd').hidden=false;
+    if(caps&&caps.images)$('#sketchBlock').hidden=false;
+  }catch(e){}
+}
+
+/* ---------------- التبويبات ---------------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+  ['calc','orders','woods','accs'].forEach(n=>{$('#tab-'+n).hidden=(n!==b.dataset.tab)});
+}));
+
+/* ---------------- المخزن: خشب ---------------- */
+const woodLabel=w=>`${w.name} ${fmt(w.thickness)}مم (${fmt(w.length)}×${fmt(w.width)})`;
+const woodShort=w=>`${w.name} ${fmt(w.thickness)}مم`;
+const woodById=id=>state.woods.find(w=>w.id===id)||null;
+function resetWoodForm(){
+  $('#wId').value='';$('#wName').value='';$('#wL').value='244';$('#wW').value='122';$('#wT').value='18';$('#wP').value='';$('#wQ').value='0';
+  $('#woodFormTitle').textContent='إضافة خشب';$('#cancelWood').hidden=true;
+}
+$('#saveWood').addEventListener('click',()=>{
+  const name=$('#wName').value.trim(),L=toNum($('#wL').value),W=toNum($('#wW').value);
+  if(!name)return toast('اكتب نوع الخشب');
+  if(L<=0||W<=0)return toast('اكتب طول وعرض اللوح');
+  const rec={id:$('#wId').value||uid(),name,length:L,width:W,thickness:toNum($('#wT').value),price:toNum($('#wP').value),qty:Math.round(toNum($('#wQ').value))};
+  const i=state.woods.findIndex(x=>x.id===rec.id);
+  if(i>=0)state.woods[i]=rec;else state.woods.push(rec);
+  resetWoodForm();save();toast('تم الحفظ');
+});
+$('#cancelWood').addEventListener('click',resetWoodForm);
+function renderWoodList(){
+  const el=$('#woodList');
+  if(!state.woods.length){
+    el.innerHTML='<div class="empty">لا يوجد خشب في المخزن بعد.<br>أضف أول نوع من النموذج أعلاه، أو جرّب الصفحة بأمثلة.<br><br><button class="btn alt" id="seed" type="button">إضافة أمثلة للتجربة</button></div>';
+    $('#seed').addEventListener('click',seedExamples);return;
+  }
+  el.innerHTML=state.woods.map(w=>`<div class="row"><div class="t"><b>${esc(woodLabel(w))}</b><span>السعر: ${money(w.price)} ج.م · المتوفر: ${w.qty} لوح</span></div><div class="acts"><button class="ghost" data-act="edit" data-id="${esc(w.id)}">تعديل</button><button class="ghost danger" data-act="del" data-id="${esc(w.id)}">حذف</button></div></div>`).join('');
+}
+$('#woodList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const w=woodById(b.dataset.id);if(!w)return;
+  if(b.dataset.act==='edit'){
+    $('#wId').value=w.id;$('#wName').value=w.name;$('#wL').value=w.length;$('#wW').value=w.width;$('#wT').value=w.thickness;$('#wP').value=w.price;$('#wQ').value=w.qty;
+    $('#woodFormTitle').textContent='تعديل خشب';$('#cancelWood').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
+  }else if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الحذف؟'}
+  else{state.woods=state.woods.filter(x=>x.id!==w.id);save()}
+});
+function seedExamples(){
+  state.woods.push(
+    {id:uid(),name:'MDF (مثال)',length:244,width:122,thickness:18,price:0,qty:10},
+    {id:uid(),name:'MDF (مثال)',length:244,width:122,thickness:6,price:0,qty:5});
+  state.accs.push(
+    {id:uid(),name:'مفصلة (مثال)',price:0,qty:100},
+    {id:uid(),name:'مقبض (مثال)',price:0,qty:50});
+  save();toast('أُضيفت أمثلة، عدّل الأسعار والكميات حسب مخزنك');
+}
+
+/* ---------------- المخزن: إكسسوارات ---------------- */
+function resetAccForm(){
+  $('#aId').value='';$('#aName').value='';$('#aP').value='';$('#aStock').value='0';
+  $('#accFormTitle').textContent='إضافة إكسسوار';$('#cancelAcc').hidden=true;
+}
+$('#saveAcc').addEventListener('click',()=>{
+  const name=$('#aName').value.trim();
+  if(!name)return toast('اكتب اسم الإكسسوار');
+  const rec={id:$('#aId').value||uid(),name,price:toNum($('#aP').value),qty:Math.round(toNum($('#aStock').value))};
+  const i=state.accs.findIndex(x=>x.id===rec.id);
+  if(i>=0)state.accs[i]=rec;else state.accs.push(rec);
+  resetAccForm();save();toast('تم الحفظ');
+});
+$('#cancelAcc').addEventListener('click',resetAccForm);
+function renderAccList(){
+  const el=$('#accList');
+  if(!state.accs.length){el.innerHTML='<div class="empty">لا توجد إكسسوارات بعد. أضف أولها من النموذج أعلاه.</div>';return}
+  el.innerHTML=state.accs.map(a=>`<div class="row"><div class="t"><b>${esc(a.name)}</b><span>السعر: ${money(a.price)} ج.م · المتوفر: ${a.qty}</span></div><div class="acts"><button class="ghost" data-act="edit" data-id="${esc(a.id)}">تعديل</button><button class="ghost danger" data-act="del" data-id="${esc(a.id)}">حذف</button></div></div>`).join('');
+}
+$('#accList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const a=state.accs.find(x=>x.id===b.dataset.id);if(!a)return;
+  if(b.dataset.act==='edit'){
+    $('#aId').value=a.id;$('#aName').value=a.name;$('#aP').value=a.price;$('#aStock').value=a.qty;
+    $('#accFormTitle').textContent='تعديل إكسسوار';$('#cancelAcc').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
+  }else if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الحذف؟'}
+  else{state.accs=state.accs.filter(x=>x.id!==a.id);save()}
+});
+
+/* ---------------- الحساب: الاختيارات والقوائم ---------------- */
+const defaultWoodId=()=>{const id=$('#woodSel').value;return woodById(id)?id:''};
+const effWoodId=p=>woodById(p.woodId)?p.woodId:defaultWoodId();
+function woodOptions(sel,withDefault){
+  let o=withDefault?`<option value=""${!sel?' selected':''}>الخشب الأساسي</option>`:'';
+  o+=state.woods.map(w=>`<option value="${esc(w.id)}"${w.id===sel?' selected':''}>${esc(woodLabel(w))}</option>`).join('');
+  return o;
+}
+function fillSelects(){
+  const ws=$('#woodSel'),keep=ws.value;
+  ws.innerHTML=state.woods.length?woodOptions(keep,false):'<option value="">أضف خشبًا في تبويب المخزن أولًا</option>';
+  if(woodById(keep))ws.value=keep;
+  const pw=$('#pWood'),keepP=pw.value;
+  pw.innerHTML=woodOptions(keepP,true);
+  if(keepP===''||woodById(keepP))pw.value=keepP;
+  const as=$('#accSel'),keepA=as.value;
+  as.innerHTML=state.accs.length?state.accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join(''):'<option value="">لا توجد إكسسوارات في المخزن</option>';
+  if(state.accs.some(a=>a.id===keepA))as.value=keepA;
+}
+function renderPieces(){
+  const el=$('#pieces');
+  if(!ui.pieces.length){el.innerHTML='<div class="empty">لم تُضف قطعًا بعد.</div>';return}
+  el.innerHTML=ui.pieces.map((p,i)=>{
+    const w=woodById(effWoodId(p));
+    return `<div class="row"><div class="t"><b>${esc(p.name)}</b><span>${fmt(p.l)} × ${fmt(p.w)} سم · العدد: ${p.qty}${w?'':' · اختر نوع الخشب'}</span></div><select data-wi="${i}" aria-label="نوع خشب ${esc(p.name)}">${woodOptions(p.woodId||'',true)}</select><div class="acts"><button class="ghost danger" data-i="${i}" aria-label="حذف ${esc(p.name)}">حذف</button></div></div>`;
+  }).join('');
+}
+$('#pieces').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;ui.pieces.splice(+b.dataset.i,1);ui.result=null;renderPieces();renderResult()});
+$('#pieces').addEventListener('change',e=>{
+  const s=e.target.closest('select[data-wi]');if(!s)return;
+  const p=ui.pieces[+s.dataset.wi];if(p){p.woodId=s.value;ui.result=null;renderResult()}
+});
+$('#addPiece').addEventListener('click',()=>{
+  const l=toNum($('#pL').value),w=toNum($('#pW').value);
+  if(l<=0||w<=0)return toast('اكتب طول وعرض القطعة');
+  ui.pieces.push({name:$('#pName').value.trim()||'قطعة',l,w,qty:Math.max(1,Math.round(toNum($('#pQ').value))||1),woodId:$('#pWood').value});
+  $('#pName').value='';$('#pL').value='';$('#pW').value='';$('#pQ').value='1';
+  ui.result=null;renderPieces();renderResult();$('#pName').focus();
+});
+function renderLines(){
+  const el=$('#lines');
+  if(!ui.lines.length){el.innerHTML='<div class="empty">لم تُضف إكسسوارات بعد.</div>';return}
+  el.innerHTML=ui.lines.map((l,i)=>{
+    const a=state.accs.find(x=>x.id===l.accId);
+    return `<div class="row"><div class="t"><b>${esc(l.name)}</b><span>العدد: ${l.qty}${a?' · المتوفر: '+a.qty:' · غير موجود في المخزن'}</span></div><div class="acts"><button class="ghost danger" data-i="${i}" aria-label="حذف ${esc(l.name)}">حذف</button></div></div>`;
+  }).join('');
+}
+$('#lines').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;ui.lines.splice(+b.dataset.i,1);ui.result=null;renderLines();renderResult()});
+$('#addAcc').addEventListener('click',()=>{
+  const a=state.accs.find(x=>x.id===$('#accSel').value);
+  if(!a)return toast('أضف الإكسسوارات في المخزن أولًا');
+  ui.lines.push({name:a.name,accId:a.id,qty:Math.max(1,Math.round(toNum($('#aQ').value))||1)});
+  $('#aQ').value='1';ui.result=null;renderLines();renderResult();
+});
+
+/* ---------------- خوارزمية توزيع القطع ---------------- */
+function fitsBoard(p,BL,BW,rot){return (p.l<=BL&&p.w<=BW)||(rot&&p.w<=BL&&p.l<=BW)}
+function pack(pieces,BL,BW,kerf,rotate){
+  const items=[],over=[];let used=0;
+  pieces.forEach(p=>{
+    const fits=fitsBoard(p,BL,BW,rotate);
+    for(let i=0;i<p.qty;i++){
+      if(!fits){if(!over.includes(p.name))over.push(p.name);continue}
+      items.push({name:p.name,l:p.l,w:p.w});used+=p.l*p.w;
+    }
+  });
+  items.sort(rotate?(a,b)=>Math.max(b.l,b.w)-Math.max(a.l,a.w):(a,b)=>b.w-a.w);
+  const bins=[];
+  function place(bin,it){
+    const ors=[[it.l,it.w]];if(rotate&&it.l!==it.w)ors.push([it.w,it.l]);
+    for(const [a,b] of ors){
+      if(a>BL||b>BW)continue;const len=a+kerf,h=b+kerf;
+      for(const s of bin.shelves){
+        if(h<=s.h+1e-9&&s.used+len<=BL+kerf+1e-9){bin.rects.push({x:s.used,y:s.y,w:a,h:b,name:it.name});s.used+=len;return true}
+      }
+    }
+    for(const [a,b] of ors){
+      if(a>BL||b>BW)continue;const len=a+kerf,h=b+kerf;
+      if(bin.nextY+h<=BW+kerf+1e-9){bin.shelves.push({y:bin.nextY,h,used:len});bin.rects.push({x:0,y:bin.nextY,w:a,h:b,name:it.name});bin.nextY+=h;return true}
+    }
+    return false;
+  }
+  items.forEach(it=>{
+    let ok=false;
+    for(const b of bins){if(place(b,it)){ok=true;break}}
+    if(!ok){const b={shelves:[],rects:[],nextY:0};bins.push(b);place(b,it)}
+  });
+  const total=bins.length*BL*BW;
+  return{bins,boards:bins.length,waste:total?(1-used/total)*100:0,over};
+}
+
+function boardSvg(bin,BL,BW,names,idx){
+  const fs=BL/48;
+  let s=`<svg class="board" viewBox="0 0 ${BL} ${BW}" role="img" aria-label="اللوح ${idx}"><rect x="0" y="0" width="${BL}" height="${BW}" style="fill:var(--board)"/>`;
+  bin.rects.forEach(r=>{
+    const ni=Math.max(0,names.indexOf(r.name)),fillc=`hsl(${30+(ni*7)%14} 55% ${[84,74,90,70,80][ni%5]}%)`;
+    s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fillc}" stroke="#2A1E14" stroke-width="${BL/700}"/>`;
+    const dims=`${fmt(r.w)}×${fmt(r.h)}`,cx=r.x+r.w/2,cy=r.y+r.h/2;
+    const dimsOk=r.w>dims.length*fs*0.62&&r.h>fs*1.5;
+    const nameOk=dimsOk&&r.h>fs*3.2&&r.w>r.name.length*fs*0.62;
+    if(nameOk)s+=`<text x="${cx}" y="${cy-fs*0.35}" font-size="${fs}" text-anchor="middle" fill="#2A1E14" font-weight="700">${esc(r.name)}</text><text x="${cx}" y="${cy+fs*1.05}" font-size="${fs*0.9}" text-anchor="middle" fill="#2A1E14" direction="ltr">${dims}</text>`;
+    else if(dimsOk)s+=`<text x="${cx}" y="${cy+fs*0.3}" font-size="${fs*0.9}" text-anchor="middle" fill="#2A1E14" direction="ltr">${dims}</text>`;
+  });
+  return s+'</svg>';
+}
+
+/* ---------------- الحساب والنتيجة ---------------- */
+$('#calc').addEventListener('click',()=>{
+  if(!ui.pieces.length)return toast('أضف قطعة واحدة على الأقل');
+  const kerf=Math.max(0,toNum($('#kerf').value)),rotate=$('#rot').checked;
+  const map=new Map();
+  for(const p of ui.pieces){
+    const id=effWoodId(p);
+    if(!id)return toast('اختر نوع الخشب أولًا');
+    if(!map.has(id))map.set(id,[]);
+    map.get(id).push(p);
+  }
+  const groups=[...map].map(([id,ps])=>{const w=woodById(id);return{id,ps,r:pack(ps,w.length,w.width,kerf,rotate)}});
+  ui.result={groups,lines:ui.lines.map(l=>({...l})),deducted:false};
+  renderResult();
+  $('#result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+function renderResult(){
+  const el=$('#result'),R=ui.result;
+  if(!R){el.innerHTML='';return}
+  const rows=R.groups.map(g=>{const w=woodById(g.id);return w?{g,w,cost:g.r.boards*w.price}:null}).filter(Boolean);
+  const woodCost=rows.reduce((s,x)=>s+x.cost,0);
+  let accCost=0;const noPrice=[];
+  R.lines.forEach(l=>{const a=state.accs.find(x=>x.id===l.accId);if(a)accCost+=a.price*l.qty;if(!a||!a.price)noPrice.push(l.name)});
+  rows.forEach(x=>{if(!x.w.price)noPrice.push(woodShort(x.w))});
+  const overAll=rows.some(x=>x.g.r.over.length);
+
+  /* 1) الملخص أولًا */
+  let h='<div class="block" style="margin-top:14px"><h2>الملخص</h2>'+(ui.img?`<img class="pimg" alt="صورة المنتج" src="${esc(ui.img)}" style="margin:0 auto 12px">`:'')+'<div class="list" style="margin-top:0">';
+  rows.forEach(x=>{
+    const short=x.w.qty<x.g.r.boards;
+    h+=`<div class="row"><div class="t"><b>${esc(woodLabel(x.w))}</b><span>${x.g.r.boards} لوح · المتوفر ${x.w.qty}${short?'':''} · ${money(x.cost)} ج.م</span>${short?`<span class="warn" style="display:block">ينقصك ${x.g.r.boards-x.w.qty} لوح</span>`:''}</div></div>`;
+  });
+  h+='</div>';
+  if(overAll){
+    h+='<div class="note"><p class="warn" style="margin:0 0 8px">الحساب غير مكتمل: بعض القطع أكبر من اللوح فلم تدخل في العدد:</p>';
+    rows.forEach(x=>{if(x.g.r.over.length)h+=`<div>${esc(woodShort(x.w))}: ${x.g.r.over.map(esc).join('، ')}</div>`});
+    h+='<button class="btn alt" id="splitBig" type="button" style="margin-top:8px">قسّم القطع الكبيرة تلقائيًا وأعد الحساب</button><p class="hint">تُقسّم كل قطعة لأجزاء متساوية يمكن وصلها. وإن كانت القطعة تمثل منتجًا كاملًا فاستخدم "وصف المنتج" ليحوّله لقطع قص.</p></div>';
+  }
+  if(R.lines.length){
+    h+='<div class="sep"></div><b>الإكسسوارات</b><div class="list">';
+    R.lines.forEach(l=>{
+      const a=state.accs.find(x=>x.id===l.accId),lack=a&&a.qty<l.qty;
+      h+=`<div class="row"><div class="t"><b>${esc(l.name)}</b>${(!a||!a.price)?'<span>بدون سعر</span>':''}</div><span${lack?' class="warn"':''}>${l.qty}${lack?' (ينقص '+(l.qty-a.qty)+')':''}</span></div>`;
+    });
+    h+='</div>';
+  }
+  h+='<div class="sep"></div>';
+  h+=`<div class="stats"><div class="stat"><small>تكلفة الخشب</small><strong>${money(woodCost)}</strong></div><div class="stat"><small>تكلفة الإكسسوارات</small><strong>${money(accCost)}</strong></div><div class="stat main" style="grid-column:1/-1"><small>الإجمالي (ج.م)</small><strong>${money(woodCost+accCost)}</strong></div></div>`;
+  if(noPrice.length)h+=`<p class="warn">التكلفة ناقصة لأن هذه البنود بدون سعر في المخزن: ${[...new Set(noPrice)].map(esc).join('، ')}. أضف السعر في المخزن وستتحدث الأرقام هنا.</p>`;
+  h+='<button class="btn alt big" id="dlImgs" type="button" style="margin-bottom:8px">تنزيل صور التقطيع</button>';
+  h+=`<button class="btn big" id="deduct" type="button"${R.deducted?' disabled':''}>${R.deducted?'بدأ التنفيذ — راجع تبويب أوامر التنفيذ':'ابدأ التنفيذ (يخصم الخامات من المخزن)'}</button></div>`;
+
+  /* 2) تفاصيل كل نوع خشب */
+  rows.forEach(x=>{
+    const r=x.g.r,names=[...new Set(x.g.ps.map(p=>p.name))];
+    h+=`<div class="block"><h2>${esc(woodLabel(x.w))}</h2>`;
+    h+=`<div class="stats"><div class="stat main"><small>عدد الألواح</small><strong>${r.boards}</strong></div><div class="stat"><small>نسبة الهالك</small><strong>${r.waste.toFixed(1)}%</strong></div><div class="stat"><small>المتوفر بالمخزن</small><strong>${x.w.qty}</strong></div></div>`;
+    if(r.bins.length){
+      h+='<p class="hint" style="margin:0 0 6px">توزيع القطع على الألواح. الأرقام بالسنتيمتر (الطول × العرض)، والترتيب تقريبي فراجعه قبل القص.</p><div class="boards">';
+      r.bins.forEach((b,i)=>{h+=`<figure><figcaption>اللوح ${i+1} من ${r.boards}</figcaption>${boardSvg(b,x.w.length,x.w.width,names,i+1)}</figure>`});
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  el.innerHTML=h;
+}
+
+/* ---------------- تنزيل الصور ---------------- */
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+sz;
+  });
+  let cs=0;cen.forEach(c=>cs+=c.length);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+function svgToPng(svg,w,h){
+  return new Promise((res,rej)=>{
+    const im=new Image();
+    im.onload=()=>{
+      const W=1600,H=Math.round(W*h/w),c=document.createElement('canvas');c.width=W;c.height=H;
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+      c.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a))):rej(new Error('png')),'image/png');
+    };
+    im.onerror=()=>rej(new Error('img'));
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+}
+function exportBoardSvg(bin,w,names,idx,total){
+  const BL=w.length,BW=w.width,hdr=BL/9;
+  const inner=boardSvg(bin,BL,BW,names,idx).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replace('style="fill:var(--board)"','fill="#C9A06A"');
+  const fs=hdr*0.36;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BL} ${BW+hdr}" font-family="Cairo,Tahoma,Arial,sans-serif"><rect width="${BL}" height="${BW+hdr}" fill="#fff"/><text x="${BL/2}" y="${hdr*0.62}" font-size="${fs}" font-weight="700" text-anchor="middle" direction="rtl" fill="#5A3516">اللوح ${idx} من ${total} - ${esc(woodLabel(w))}</text><text display="none"></text><g transform="translate(0,${hdr})">${inner}</g></svg>`;
+}
+async function saveBlob(name,blob){
+  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){dl=null}
+  if(dl){await dl.save({filename:name,data:blob});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function downloadImages(){
+  const R=ui.result;if(!R)return;
+  const btn=$('#dlImgs');if(btn){btn.disabled=true;btn.textContent='جارٍ تجهيز الصور...'}
+  try{
+    const files=[];
+    if(ui.img){
+      try{
+        const sv=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=ui.img});
+        const w=sv.naturalWidth||1000,h=sv.naturalHeight||640;
+        const c=document.createElement('canvas');c.width=1600;c.height=Math.round(1600*h/w);
+        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(sv,0,0,c.width,c.height);
+        const b=await new Promise(r=>c.toBlob(r,'image/png'));
+        files.push({name:'00-product.png',data:new Uint8Array(await b.arrayBuffer())});
+      }catch(e){}
+    }
+    let n=0;
+    for(const g of R.groups){
+      const w=woodById(g.id);if(!w)continue;
+      const names=[...new Set(g.ps.map(p=>p.name))];
+      for(let i=0;i<g.r.bins.length;i++){
+        const svg=exportBoardSvg(g.r.bins[i],w,names,i+1,g.r.boards);
+        const hdr=w.length/9;
+        n++;
+        files.push({name:String(n).padStart(2,'0')+'-board-'+(i+1)+'.png',data:await svgToPng(svg,w.length,w.width+hdr)});
+      }
+    }
+    if(!files.length)return toast('لا توجد صور للتنزيل');
+    await saveBlob('cutting-images.zip',makeZip(files));
+    toast('تم تجهيز الصور ('+files.length+' صورة داخل ملف ZIP)');
+  }catch(e){
+    if(!(e&&e.code==='declined'))toast('تعذّر تنزيل الصور'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''),6000);
+  }finally{const b=$('#dlImgs');if(b){b.disabled=false;b.textContent='تنزيل صور التقطيع'}}
+}
+
+$('#result').addEventListener('click',e=>{
+  if(e.target.closest('#dlImgs')){downloadImages();return}
+  const d=e.target.closest('#deduct');
+  if(d&&ui.result&&!ui.result.deducted){
+    if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='تأكيد بدء التنفيذ وخصم الخامات؟';return}
+    const R=ui.result;
+    startOrder(R);if(!R.deducted){d.dataset.sure='';d.textContent='ابدأ التنفيذ (يخصم الخامات من المخزن)'}
+    
+    
+    return;
+  }
+  if(e.target.closest('#splitBig')&&ui.result){
+    const rot=$('#rot').checked,up=x=>Math.ceil(x*10)/10;
+    ui.pieces=ui.pieces.map(p=>{
+      const w=woodById(effWoodId(p));if(!w||fitsBoard(p,w.length,w.width,rot))return p;
+      const n=p.l>w.length?Math.ceil(p.l/w.length):1,m=p.w>w.width?Math.ceil(p.w/w.width):1;
+      return{...p,name:p.name+' (جزء)',l:up(p.l/n),w:up(p.w/m),qty:p.qty*n*m};
+    });
+    renderPieces();toast('قُسّمت القطع الكبيرة');$('#calc').click();
+  }
+});
+
+/* ---------------- أوامر التنفيذ ---------------- */
+function startOrder(R){
+  const woods=R.groups.map(g=>{const w=woodById(g.id);return w?{id:w.id,label:woodLabel(w),boards:g.r.boards,price:w.price}:null}).filter(Boolean);
+  const accs=R.lines.map(l=>{const a=state.accs.find(x=>x.id===l.accId);return{id:a?a.id:null,name:l.name,qty:l.qty,price:a?a.price:0}});
+  const lack=[];
+  woods.forEach(x=>{const w=woodById(x.id);if(w.qty<x.boards)lack.push(`${woodShort(w)}: ينقص ${x.boards-w.qty} لوح`)});
+  accs.forEach(x=>{if(x.id){const a=state.accs.find(y=>y.id===x.id);if(a&&a.qty<x.qty)lack.push(`${x.name}: ينقص ${x.qty-a.qty}`)}});
+  if(lack.length){toast('المخزن لا يكفي، أضف الكمية في المخزن أولًا. '+lack.join('، '));return false}
+  woods.forEach(x=>{woodById(x.id).qty-=x.boards});
+  accs.forEach(x=>{if(x.id){const a=state.accs.find(y=>y.id===x.id);if(a)a.qty-=x.qty}});
+  const woodCost=woods.reduce((s,x)=>s+x.boards*x.price,0),accCost=accs.reduce((s,x)=>s+x.qty*x.price,0);
+  state.orders.unshift({id:uid(),name:$('#jobName').value.trim()||'أمر بدون اسم',at:Date.now(),status:'active',woods,accs,woodCost,accCost,pieces:ui.pieces.map(p=>({name:p.name,l:p.l,w:p.w,qty:p.qty}))});
+  state.orders=state.orders.slice(0,150);
+  R.deducted=true;save();toast('بدأ التنفيذ وخُصمت الخامات من المخزن');
+  return true;
+}
+function renderOrders(){
+  const el=$('#orderList');
+  if(!state.orders.length){el.innerHTML='<div class="empty">لا توجد أوامر تنفيذ بعد. احسب طلبًا ثم اضغط "ابدأ التنفيذ".</div>';return}
+  el.innerHTML=state.orders.map(o=>{
+    const d=new Date(o.at),ds=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const mats=o.woods.map(x=>`${esc(x.label)}: ${x.boards} لوح`).concat(o.accs.map(x=>`${esc(x.name)}: ${x.qty}`)).join('<br>');
+    const on=o.status==='active';
+    return `<div class="block" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(o.name)}</b><span class="chip ${on?'done':'off'}">${on?'قيد التنفيذ':'ملغي'}</span></div><div class="hint">${esc(ds)}</div><p style="margin:8px 0">${mats}</p><b>التكلفة: ${money((o.woodCost||0)+(o.accCost||0))} ج.م</b>${on?`<div style="margin-top:10px"><button class="ghost danger" data-cancel="${esc(o.id)}">إلغاء الأمر وإرجاع الخامات</button></div>`:''}</div>`;
+  }).join('');
+}
+$('#orderList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cancel]');if(!b)return;
+  const o=state.orders.find(x=>x.id===b.dataset.cancel);if(!o||o.status!=='active')return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الإلغاء وإرجاع الخامات؟';return}
+  o.woods.forEach(x=>{const w=woodById(x.id);if(w)w.qty+=x.boards});
+  o.accs.forEach(x=>{if(x.id){const a=state.accs.find(y=>y.id===x.id);if(a)a.qty+=x.qty}});
+  o.status='cancelled';save();toast('أُلغي الأمر وعادت الخامات للمخزن');
+});
+
+/* ---------------- صورة المنتج ---------------- */
+function setImg(url){
+  ui.img=url||'';
+  const im=$('#prodImg');im.hidden=!url;if(url)im.src=url;
+  $('#clearImg').hidden=!url;
+  renderResult();
+}
+
+async function describeImage(f,statusSel){
+  if(!f)return;
+  if(!sample||!canImg){setStatus(statusSel,'لتشغيل وصف الصورة تلقائيًا ضع مفتاح Anthropic في أعلى الصفحة (تشغيل وصف الصور). أو اكتب الوصف يدويًا.');return}
+  const my=++descSeq;
+  setStatus(statusSel,'جارٍ وصف الصورة وكتابة الوصف... قد تستغرق حتى دقيقة.');
+  const prompt=`هذه صورة لمنتج خشبي (دولاب أو مطبخ أو باب أو أثاث أو رسمة بالقلم). اكتب وصفًا عمليًا بالعربية يصلح لتصنيعه، في فقرة واحدة قصيرة بدون عناوين أو رموز.
+اذكر بالترتيب ما يظهر في الصورة: نوع المنتج، والأبعاد الكلية إن كانت مكتوبة (ارتفاع، عرض، عمق بالسنتيمتر)، وعدد الأقسام، وعدد الرفوف في كل قسم، وعدد الأبواب أو الأدراج، ووجود عمود تعليق، ولون الخامة وشكل المقابض.
+اكتب الأرقام بالأرقام العادية (260 وليس مئتان وستون). ما لم يظهر بوضوح لا تخترعه، اكتب بدلًا منه عبارة "غير واضح".
+مثال على الشكل: دولاب ملابس ارتفاع 260 وعرض 300 وعمق 60، مقسم 3 أقسام متساوية، كل قسم فيه 4 رفوف وعمود تعليق، 3 أبواب.
+أرجع الوصف فقط.`;
+  try{
+    const r=await sample(prompt,{images:[f]});
+    if(my!==descSeq)return;
+    const t=String((r&&r.text)||'').trim();
+    if(!t)throw{code:'invalid_json'};
+    $('#desc').value=t;
+    setStatus(statusSel,'تمت كتابة وصف الصورة، وجارٍ تحويله إلى قطع وحسابه...');
+    if(await convertDesc()&&my===descSeq){
+      $('#calc').click();
+      setStatus(statusSel,'تم وصف الصورة وتحويل الوصف إلى قطع وحسابها. راجع الوصف والأرقام، وعدّلها ثم اضغط احسب من جديد لو لزم.');
+    }else if(my===descSeq){setStatus(statusSel,'تمت كتابة الوصف لكن تعذّر تحويله إلى قطع. راجع الوصف وعدّله ثم اضغط "حوّل الوصف إلى قطع".')}
+  }catch(e){
+    if(my!==descSeq)return;
+    setStatus(statusSel,ERR[e&&e.code]||'تعذّر وصف الصورة. اكتب الوصف يدويًا.');
+  }
+}
+$('#imgFile').addEventListener('change',()=>{const f=$('#imgFile').files[0];if(f){try{setImg(URL.createObjectURL(f))}catch(e){}describeImage(f,'#imgStatus')}});
+$('#clearImg').addEventListener('click',()=>{$('#imgFile').value='';setImg('')});
+function cleanSvg(t){
+  const m=String(t).match(/<svg[\s\S]*<\/svg>/i);if(!m)return '';
+  let s=m[0].replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,'').replace(/(xlink:)?href\s*=\s*("[^"]*"|'[^']*')/gi,'');
+  if(!/xmlns=/.test(s))s=s.replace(/<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+  return s;
+}
+$('#drawProd').addEventListener('click',async()=>{
+  if(!sample)return toast('هذه الميزة غير متاحة هنا');
+  const d=$('#desc').value.trim();
+  const list=ui.pieces.slice(0,30).map(p=>`${p.name} ${fmt(p.l)}×${fmt(p.w)} عدد ${p.qty}`).join('، ');
+  if(!d&&!list)return toast('اكتب وصف المنتج أو أضف قطعًا أولًا');
+  const btn=$('#drawProd');btn.disabled=true;
+  setStatus('#imgStatus','جارٍ رسم المنتج... قد تستغرق حتى دقيقة.');
+  const prompt=`ارسم الواجهة الأمامية للمنتج الخشبي التالي كرسم تخطيطي واضح بصيغة SVG واحد.
+الوصف: ${d||'غير مكتوب'}
+قائمة القطع (للمرجع): ${list||'غير مدخلة'}
+قواعد:
+- viewBox="0 0 800 600"، وأول عنصر مستطيل أبيض يغطي كل الرسم.
+- خطوط داكنة (#2A1E14) وتعبئة خشبية فاتحة (#E6C9A0) للقطع، ومقابض وأبواب وأرفف وأقسام ظاهرة بحسب الوصف.
+- اكتب الأبعاد الكلية (الارتفاع والعرض) بالسنتيمتر بخط عربي واضح خارج الرسم مع خطوط أبعاد بسيطة.
+- لا تستخدم script ولا صورًا خارجية ولا foreignObject ولا CSS خارجيًا.
+- أرجع كود SVG فقط بدون أي شرح.`;
+  try{
+    const out=await sample(prompt);
+    const svg=cleanSvg(out.text);if(!svg)throw{code:'invalid_json'};
+    setImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));
+    setStatus('#imgStatus','هذا رسم تخطيطي تقريبي للشكل العام وليس مخطط تصنيع. راجع الأبعاد والتقسيم قبل التنفيذ.');
+  }catch(e){
+    setStatus('#imgStatus',ERR[e&&e.code]||'تعذّر رسم المنتج. حاول مرة أخرى.');
+  }finally{btn.disabled=false}
+});
+
+/* ---------------- الذكاء: الوصف والرسمة ---------------- */
+const ERR={
+  not_granted:'لم تسمح بالاستعانة بـ Claude. يمكنك إدخال المقاسات يدويًا.',
+  rate_limited:'وصلت لحد الاستخدام حاليًا. جرّب بعد قليل.',
+  image_rejected:'الصورة غير مقبولة. جرّب صورة أخرى (JPG أو PNG).',
+  invalid_json:'لم أستطع فهم الطلب. جرّب وصفًا أو صورة أوضح.',
+  refused:'تعذّرت قراءة هذا الطلب.',
+  bad_key:'المفتاح غير صحيح أو منتهي. راجع المفتاح في أعلى الصفحة.',
+  network:'تعذّر الاتصال بالإنترنت أو بخدمة Anthropic.',
+  session_expired:'انتهت الجلسة. حدّث الصفحة وسجّل الدخول.'
+};
+function woodListText(){
+  const d=defaultWoodId();
+  return state.woods.map((w,i)=>`${i+1}) ${woodLabel(w)}${w.id===d?' (الأساسي)':''}`).join('\n');
+}
+function accListText(){return state.accs.length?state.accs.map(a=>a.name).join('، '):'لا يوجد'}
+const aiWoodId=v=>{const i=Math.round(toNum(v));return(i>=1&&i<=state.woods.length)?state.woods[i-1].id:''};
+function ingest(data){
+  const pcs=[],lns=[];
+  (Array.isArray(data&&data.pieces)?data.pieces:[]).forEach(p=>{
+    const l=toNum(p&&p.length),wd=toNum(p&&p.width);
+    if(l>0&&wd>0)pcs.push({name:String((p&&p.name)||'قطعة'),l,w:wd,qty:Math.max(1,Math.round(toNum(p&&p.qty))||1),woodId:aiWoodId(p&&p.wood)});
+  });
+  (Array.isArray(data&&data.accessories)?data.accessories:[]).forEach(a=>{
+    const name=String((a&&a.name)||'').trim();if(!name)return;
+    const inv=state.accs.find(x=>x.name===name)||state.accs.find(x=>x.name.includes(name)||name.includes(x.name));
+    lns.push({name:inv?inv.name:name,accId:inv?inv.id:null,qty:Math.max(1,Math.round(toNum(a&&a.qty))||1)});
+  });
+  if(!pcs.length)throw{code:'invalid_json'};
+  ui.pieces=pcs;ui.lines=lns;ui.result=null;renderPieces();renderLines();renderResult();
+  return{np:pcs.length,na:lns.length,notes:String((data&&data.notes)||'').trim()};
+}
+const JSON_SHAPE='{"pieces":[{"name":"جانب","length":260,"width":60,"qty":2,"wood":1}],"accessories":[{"name":"مفصلة","qty":6}],"notes":""}';
+function setStatus(sel,m){const s=$(sel);s.textContent=m;s.hidden=!m}
+
+
+
+function drawLocalImg(m){
+  const E=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const F='font-family="Cairo,Tahoma,Arial,sans-serif"';
+  const WOOD='#C9A06A',DARK='#7A4A22',EDGE='#5A3516',BG='#F7F1E8';
+  const r1=n=>Math.round(n*10)/10;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640"><rect width="1000" height="640" fill="${BG}"/>`;
+  /* اليمين: الشكل النهائي */
+  const px=520,py=70,pw=440,ph=520;
+  o+=`<text x="740" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="${DARK}" ${F}>الشكل النهائي للمنتج</text>`;
+  const sc=Math.min((pw-50)/m.W,(ph-50)/m.H);
+  const cw=m.W*sc,ch=m.H*sc,cx=px+(pw-cw)/2+10,cy=py+(ph-ch)/2-5;
+  const t=Math.max(m.T*sc,3);
+  o+=`<rect x="${cx+6}" y="${cy+6}" width="${cw}" height="${ch}" fill="#00000022"/>`;
+  o+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="#EBD9BD" stroke="${EDGE}" stroke-width="2"/>`;
+  const secW=(cw-2*t-(m.S-1)*t)/m.S;
+  for(let i=0;i<m.S;i++){
+    const sx=cx+t+i*(secW+t);
+    const n=m.R/ m.S;
+    const per=Math.round(n);
+    for(let k=1;k<=per;k++){const yy=cy+t+(ch-2*t)*k/(per+1);o+=`<rect x="${sx}" y="${yy-t/2}" width="${secW}" height="${t}" fill="${WOOD}" stroke="${EDGE}"/>`}
+    if(m.rod){const yy=cy+t+(ch-2*t)*0.12;o+=`<line x1="${sx+4}" y1="${yy}" x2="${sx+secW-4}" y2="${yy}" stroke="#8A8A8A" stroke-width="5"/>`}
+    if(i>0)o+=`<rect x="${sx-t}" y="${cy}" width="${t}" height="${ch}" fill="${WOOD}" stroke="${EDGE}"/>`;
+  }
+  o+=`<rect x="${cx}" y="${cy}" width="${t}" height="${ch}" fill="${WOOD}" stroke="${EDGE}"/><rect x="${cx+cw-t}" y="${cy}" width="${t}" height="${ch}" fill="${WOOD}" stroke="${EDGE}"/>`;
+  o+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${t}" fill="${WOOD}" stroke="${EDGE}"/><rect x="${cx}" y="${cy+ch-t}" width="${cw}" height="${t}" fill="${WOOD}" stroke="${EDGE}"/>`;
+  if(m.Dn){
+    const dw=cw/m.Dn,g=Math.max(1.5,0.3*sc);
+    for(let i=0;i<m.Dn;i++){
+      const dx=cx+i*dw+g/2;
+      o+=`<rect x="${dx}" y="${cy+g/2}" width="${dw-g}" height="${ch-g}" fill="${WOOD}" fill-opacity="0.93" stroke="${EDGE}" stroke-width="1.5"/>`;
+      o+=`<rect x="${dx+8}" y="${cy+g/2+8}" width="${dw-g-16}" height="${ch-g-16}" fill="none" stroke="${EDGE}" stroke-opacity="0.35"/>`;
+      const hx=(i<m.Dn/2)?dx+dw-g-14:dx+10;
+      o+=`<rect x="${hx}" y="${cy+ch/2-22}" width="5" height="44" rx="2.5" fill="#444"/>`;
+    }
+  }
+  o+=`<text x="${cx+cw/2}" y="${cy+ch+28}" text-anchor="middle" font-size="16" fill="${DARK}" ${F}>العرض ${r1(m.W)} سم</text>`;
+  o+=`<text transform="translate(${cx-14},${cy+ch/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="${DARK}" ${F}>الارتفاع ${r1(m.H)} سم · العمق ${r1(m.D)} سم</text>`;
+  /* اليسار: القطع المطلوبة */
+  o+=`<line x1="500" y1="20" x2="500" y2="620" stroke="${DARK}" stroke-opacity="0.25" stroke-dasharray="6 6"/>`;
+  o+=`<text x="260" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="${DARK}" ${F}>القطع المطلوبة (بمقياس واحد)</text>`;
+  const items=m.pieces.map(q=>({n:q.name,q:q.qty,a:Math.max(q.length,q.width),b:Math.min(q.length,q.width)}));
+  const AX=20,AW=460,AY=70,AH=540,lab=34;
+  let s2=AW/Math.max(...items.map(i=>i.a));
+  const lay=sv=>{let x=0,y=0,rowH=0,pl=[];for(const it of items){const w=it.a*sv,h=it.b*sv;if(x>0&&x+w>AW){x=0;y+=rowH+lab;rowH=0}pl.push({it,x,y,w,h});x+=w+10;rowH=Math.max(rowH,h)}return{pl,H:y+rowH+lab}};
+  let L=lay(s2);
+  while(L.H>AH&&s2>0.05){s2*=0.93;L=lay(s2)}
+  const ox=AX,oy=AY;
+  for(const c of L.pl){
+    const wide=c.w>=40;
+    o+=`<rect x="${ox+c.x}" y="${oy+c.y+lab-6}" width="${c.w}" height="${Math.max(c.h,3)}" fill="${WOOD}" stroke="${EDGE}"/>`;
+    o+=`<text x="${ox+c.x}" y="${oy+c.y+lab-12}" font-size="13" fill="#3a2410" text-anchor="start" ${F} direction="ltr" unicode-bidi="plaintext">${E(c.it.n)} ×${c.it.q} (${r1(c.it.a)}×${r1(c.it.b)})</text>`;
+  }
+  const tot=m.pieces.reduce((a,q)=>a+q.qty,0);
+  o+=`<text x="490" y="626" text-anchor="end" font-size="16" font-weight="700" fill="${DARK}" ${F}>إجمالي القطع المستخدمة: ${tot} قطعة (${m.pieces.length} أنواع)</text>`;
+  o+='</svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o);
+}
+
+let lastModel=null;
+function localDesc(txt){
+  const ar='٠١٢٣٤٥٦٧٨٩';let t=txt;for(let i=0;i<10;i++)t=t.split(ar[i]).join(String(i));
+  const words={'واحد':1,'واحدة':1,'اتنين':2,'اثنين':2,'اثنان':2,'تنين':2,'ثلاث':3,'ثلاثة':3,'تلات':3,'تلاتة':3,'اربع':4,'أربع':4,'اربعة':4,'أربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6};
+  const num=(re)=>{const m=t.match(re);if(!m)return 0;const v=m[1];return /^\d/.test(v)?parseFloat(v):(words[v]||0)};
+  const W_='(\\d+(?:\\.\\d+)?|'+Object.keys(words).join('|')+')';
+  let H=num(/(?:ارتفاع|طول|علو)\s*(?:ه|ها)?\s*(\d+(?:\.\d+)?)/);
+  let W=num(/عرض\s*(?:ه|ها)?\s*(\d+(?:\.\d+)?)/);
+  let D=num(/عمق\s*(?:ه|ها)?\s*(\d+(?:\.\d+)?)/);
+  const mm=t.match(/(\d+(?:\.\d+)?)\s*(?:في|x|X|×|\*)\s*(\d+(?:\.\d+)?)(?:\s*(?:في|x|X|×|\*)\s*(\d+(?:\.\d+)?))?/);
+  if(mm){if(!H)H=+mm[1];if(!W)W=+mm[2];if(!D&&mm[3])D=+mm[3]}
+  if(!H||!W)throw{code:'invalid_json'};
+  const notes=[];
+  if(!D){D=60;notes.push('العمق غير مذكور فافترضت 60 سم')}
+  let S=num(new RegExp(W_+'\\s*(?:أقسام|اقسام|قسم|اقسام)'));
+  if(!S){S=/قسم|مقسم|اقسام|أقسام/.test(t)?2:1;if(S>1)notes.push('عدد الأقسام غير مذكور فافترضت 2')}
+  let R=num(new RegExp('(?:كل قسم[^\\d\\n،.]*)?'+W_+'\\s*(?:رفوف|رف)'));
+  if(!R){R=4;notes.push('عدد الرفوف غير مذكور فافترضت 4 في كل قسم')}
+  const eachSec=/كل قسم/.test(t);
+  let totalShelves=eachSec||!/رفوف|رف/.test(t)?R*S:R;
+  let Dn=num(new RegExp(W_+'\\s*(?:أبواب|ابواب|باب)'));
+  const rod=/تعليق|شماعة|شماعات/.test(t);
+  const body=woodById(defaultWoodId())||state.woods.slice().sort((a,b)=>b.thickness-a.thickness)[0];
+  const thin=state.woods.slice().sort((a,b)=>a.thickness-b.thickness)[0];
+  if(!body)throw{code:'no_wood'};
+  const idx=w=>state.woods.indexOf(w)+1;
+  const T=(body.thickness||18)/10;
+  const f=n=>Math.round(n*10)/10;
+  const inW=W-2*T,secW=(inW-(S-1)*T)/S;
+  const pcs=[
+    {name:'جانب خارجي',length:H,width:D,qty:2,wood:idx(body)},
+    {name:'سقف وقاعدة',length:f(inW),width:D,qty:2,wood:idx(body)}
+  ];
+  if(S>1)pcs.push({name:'فاصل بين الأقسام',length:f(H-2*T),width:D,qty:S-1,wood:idx(body)});
+  pcs.push({name:'رف',length:f(secW),width:f(D-1),qty:totalShelves,wood:idx(body)});
+  pcs.push({name:'ظهر',length:H,width:W,qty:1,wood:idx(thin||body)});
+  const acc=[];
+  if(Dn){
+    pcs.push({name:'باب',length:f(H-0.6),width:f(W/Dn-0.6),qty:Dn,wood:idx(body)});
+    acc.push({name:'مفصلة',qty:Dn*(H>200?4:H>150?3:2)},{name:'مقبض',qty:Dn});
+  }
+  if(rod)acc.push({name:'عمود تعليق',qty:S},{name:'حامل عمود تعليق',qty:S*2});
+  acc.push({name:'مسمار رف',qty:totalShelves*4});
+  notes.push('الأبعاد المذكورة هي الأبعاد الخارجية، والظهر من أرفع خشب في المخزن. التقسيم تقريبي فراجع القطع قبل الحساب.');
+  lastModel={H,W,D,S,R:totalShelves,Dn,rod,T,pieces:pcs};
+  return{pieces:pcs,accessories:acc,notes:notes.join(' - ')};
+}
+
+async function convertDesc(){
+  const d=$('#desc').value.trim();
+  if(!d)return toast('اكتب وصف المنتج أولًا');
+  if(!state.woods.length)return toast('أضف أنواع الخشب في المخزن أولًا');
+  if(!sample){
+    try{const out=ingest(localDesc(d));try{setImg(drawLocalImg(lastModel))}catch(e){}setStatus('#descStatus',`تم التحويل إلى ${out.np} بند قطع و${out.na} إكسسوار، وحلّت محل القوائم أدناه. راجعها ثم اضغط احسب.${out.notes?'\nملاحظات: '+out.notes:''}`);return true}
+    catch(e){setStatus('#descStatus','لم أفهم الوصف. اذكر الارتفاع والعرض (مثال: ارتفاع 260 وعرض 300 وعمق 60) أو أدخل القطع يدويًا.');return false}
+  }
+  const btn=$('#readDesc');btn.disabled=true;
+  setStatus('#descStatus','جارٍ تحويل الوصف إلى قطع... قد تستغرق حتى دقيقة.');
+  const prompt=`أنت نجار خبير. حوّل وصف المنتج الخشبي التالي إلى قائمة قطع قص لتصنيعه. كل المقاسات بالسنتيمتر.
+الوصف: ${d}
+أنواع الخشب المتاحة في المخزن (اختر لكل قطعة رقم الخشب في الحقل wood):
+${woodListText()}
+قواعد:
+- الأبعاد في الوصف هي الأبعاد الخارجية الكلية للمنتج ما لم يُذكر غير ذلك. افهم الرقم من السياق (ارتفاع، عرض، عمق).
+- اطرح سُمك لوح الهيكل من الأبعاد الداخلية، فالرفوف والقواعد تدخل بين الجوانب.
+- الهيكل والرفوف والأبواب من الخشب الأساسي أو أنسب خشب سميك. الظهر من أرفع خشب في القائمة إن وُجد، وإلا فمن الأساسي واذكر ذلك في notes.
+- اترك فراغ 0.3 سم حول كل باب، وقسّم الأبواب والأدراج بحسب العدد المذكور.
+- إن نقصت معلومة (العمق، عدد الرفوف...) فافترض قيمة شائعة واذكرها في notes.
+- لكل قطعة اسم (جانب، سقف، قاعدة، رف، باب، ظهر...) وادمج القطع المتماثلة في سطر واحد بحقل qty.
+واذكر الإكسسوارات اللازمة (مفصلات لكل باب حسب ارتفاعه، مقابض، عمود تعليق وحوامله، مسامير رفوف...) مع العدد.
+أسماء الإكسسوارات الموجودة في المخزن: ${accListText()}. استخدم نفس الاسم عند التطابق.
+أرجع JSON فقط بدون أي شرح بهذا الشكل:
+${JSON_SHAPE}`;
+  try{
+    const out=ingest(await sample.json(prompt));
+    setStatus('#descStatus',`تم التحويل إلى ${out.np} بند قطع و${out.na} إكسسوار، وحلّت محل القوائم أدناه. راجعها وصحّح أي رقم أو نوع خشب ثم اضغط احسب.${out.notes?'\nملاحظات: '+out.notes:''}`);
+    return true;
+  }catch(e){
+    setStatus('#descStatus',ERR[e&&e.code]||'تعذّر تحويل الوصف. حاول مرة أخرى أو أدخل القطع يدويًا.');
+  }finally{btn.disabled=false}
+}
+$('#readDesc').addEventListener('click',()=>{convertDesc()});
+
+$('#sketchFile').addEventListener('change',()=>{
+  const f=$('#sketchFile').files[0],img=$('#thumb');
+  if(!f){img.hidden=true;return}
+  try{img.src=URL.createObjectURL(f);img.hidden=false;if(!ui.img)setImg(img.src)}catch(e){img.hidden=true}
+  describeImage(f,'#sketchStatus');
+});
+$('#readSketch').addEventListener('click',async()=>{
+  const f=$('#sketchFile').files[0];
+  if(!f)return toast('اختر صورة الرسمة أولًا');
+  if(!sample)return toast('قراءة الرسمة غير متاحة هنا');
+  if(!state.woods.length)return toast('أضف أنواع الخشب في المخزن أولًا');
+  const btn=$('#readSketch');btn.disabled=true;
+  setStatus('#sketchStatus','جارٍ قراءة الرسمة... قد تستغرق حتى دقيقة.');
+  const prompt=`هذه صورة رسمة بالقلم لمنتج خشبي عليها مقاسات. المقاسات بالسنتيمتر ما لم يُكتب غير ذلك.
+استخرج كل قطع الخشب اللازمة لتصنيع المنتج. لكل قطعة: الاسم، الطول، العرض، العدد، ورقم الخشب المناسب من القائمة في الحقل wood.
+أنواع الخشب المتاحة في المخزن:
+${woodListText()}
+واستخرج الإكسسوارات الظاهرة أو اللازمة (مفصلات، مقابض، مسامير، سلايد...) مع العدد.
+أسماء الإكسسوارات الموجودة في المخزن: ${accListText()}. استخدم نفس الاسم عند التطابق.
+أرجع JSON فقط بهذا الشكل بدون أي شرح:
+${JSON_SHAPE}
+إذا كان شيء غير واضح فقدّر أقرب قيمة، واذكر ذلك في notes بالعربية.`;
+  try{
+    const out=ingest(await sample.json(prompt,{images:[f]}));
+    setStatus('#sketchStatus',`تمت القراءة: ${out.np} بند قطع و${out.na} إكسسوار، وحلّت محل القوائم أعلاه. راجع الأرقام وصحّح أي خطأ ثم اضغط احسب.${out.notes?'\nملاحظات: '+out.notes:''}`);
+  }catch(e){
+    setStatus('#sketchStatus',ERR[e&&e.code]||'تعذّرت قراءة الرسمة. حاول مرة أخرى أو أدخل المقاسات يدويًا.');
+  }finally{btn.disabled=false}
+});
+
+/* ---------------- تشغيل ---------------- */
+function refreshAll(){renderOrders();renderWoodList();renderAccList();fillSelects();renderPieces();renderLines();if(ui.result)renderResult()}
+$('#woodSel').addEventListener('change',()=>{ui.result=null;renderPieces();renderResult()});
+refreshAll();
+initStore();
+initSample();
+})();
+</script>
+
+</body></html>
